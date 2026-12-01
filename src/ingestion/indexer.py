@@ -19,6 +19,10 @@ class VectorAndKeywordIndexer:
             metadata={"hnsw:space": "cosine"},
         )
 
+         # BM25 retrieval state
+        self.bm25 = None
+        self.bm25_chunks = None
+
     def indexer_vector(self,chunks,embeddings):
         ids = [c["chunk_id"] for c in chunks]
         documents = [c["text"] for c in chunks]
@@ -40,6 +44,73 @@ class VectorAndKeywordIndexer:
         with open(self.bm25_path, "wb") as f:
             pickle.dump(payload, f)
 
+        # update the cached retrieval state after changeing them
+        self.bm25 = None
+        self.bm25_chunks = None
+
+
     def buildAll(self,chunks,embeddings):
         self.indexer_vector(chunks,embeddings)
         self.index_bm25(chunks)
+
+
+    
+    def load_bm25(self):
+        if self.bm25 is not None:
+            return
+
+        if not self.bm25_path.exists():
+            raise FileNotFoundError(
+                f"BM25 index not found: {self.bm25_path}. "
+                "Run ingestion first."
+            )
+
+        with open(self.bm25_path, "rb") as f:
+            payload = pickle.load(f)
+
+        self.bm25 = payload["bm25"]
+        self.bm25_chunks = payload["chunks"]
+
+
+    def search_bm25(self, query, top_k=20):
+        if top_k <= 0:
+            raise ValueError("top_k must be greater than zero")
+
+        self.load_bm25()
+
+        query_tokens = tokenize(query)
+
+        if not query_tokens:
+            return []
+
+        scores = self.bm25.get_scores(query_tokens)
+
+        ranked_indices = sorted(
+            range(len(scores)),
+            key=lambda i: scores[i],
+            reverse=True
+        )
+
+        retrieved_chunks = []
+
+        for idx in ranked_indices:
+            score = float(scores[idx])
+
+            if score <= 0:
+                continue
+
+            chunk = self.bm25_chunks[idx]
+
+            retrieved_chunks.append({
+                "chunk_id": chunk["chunk_id"],
+                "text": chunk["text"],
+                "metadata": chunk["metadata"],
+                "score": score
+            })
+
+            if len(retrieved_chunks) == top_k:
+                break
+
+        return retrieved_chunks
+
+
