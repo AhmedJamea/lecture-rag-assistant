@@ -54,7 +54,7 @@ class VectorAndKeywordIndexer:
         self.index_bm25(chunks)
 
 
-    
+    # load the saved model and chunks
     def load_bm25(self):
         if self.bm25 is not None:
             return
@@ -71,7 +71,7 @@ class VectorAndKeywordIndexer:
         self.bm25 = payload["bm25"]
         self.bm25_chunks = payload["chunks"]
 
-
+    #keyword search
     def search_bm25(self, query, top_k=20):
         if top_k <= 0:
             raise ValueError("top_k must be greater than zero")
@@ -110,6 +110,35 @@ class VectorAndKeywordIndexer:
 
             if len(retrieved_chunks) == top_k:
                 break
+
+        return retrieved_chunks
+
+
+    # semanitc search
+    def search_vector(self, query_embedding, top_k=20):
+        if top_k <= 0:
+            raise ValueError("top_k must be greater than zero")
+
+        collection_size = self.collection.count()
+
+        if collection_size == 0:
+            return []
+
+        results = self.collection.query(
+            query_embeddings=[query_embedding],
+            n_results=min(top_k, collection_size),
+            include=["documents", "metadatas", "distances"]
+        )
+
+        retrieved_chunks = []
+
+        for i, chunk_id in enumerate(results["ids"][0]):
+            retrieved_chunks.append({
+                "chunk_id": chunk_id,
+                "text": results["documents"][0][i],
+                "metadata": results["metadatas"][0][i],
+                "distance": results["distances"][0][i]
+            })
 
         return retrieved_chunks
 
