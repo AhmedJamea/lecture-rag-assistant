@@ -90,15 +90,36 @@ welcome_box = st.empty()
 
 if not st.session_state.messages and not st.session_state.pending_prompt:
     with welcome_box.container():
+        st.markdown(
+            """
+            <style>
+            [data-testid="stMain"] .stButton button p,
+            section.main .stButton button p {
+                font-size: 16px !important;
+                font-weight: 500 !important;
+            }
+            [data-testid="stMain"] .stButton button,
+            section.main .stButton button {
+                padding: 0.55rem 1.2rem !important;
+                border-radius: 10px !important;
+            }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
         st.info("Welcome! Pick a sample question below or type your own question at bottom")
         sample_questions = [
-            "test1",
-            "test2",
-            "test3",
+            "How does Retrieval-Augmented Generation (RAG) reduce hallucinations?",
+            "What is LoRA and how does it reduce trainable parameters?",
+            "How does Chain-of-Thought prompting improve reasoning in LLMs?",
+            "How does REALM train its knowledge retriever during pre-training?",
+            "What is the 'Lost in the Middle' effect in long-context LLMs?",
+            "What is the difference between RAG-Sequence and RAG-Token?",
+            "Why does LoRA add zero inference latency compared to adapter layers?",
+            "How does RAG's indexing strategy differ from REALM?",
         ]
-        cols = st.columns(len(sample_questions))
-        for col,question in zip(cols,sample_questions):
-            if col.button(question,use_container_width=True):
+        for i, question in enumerate(sample_questions):
+            if st.button(question, key=f"sample_{i}"):
                 st.session_state.pending_prompt = question
                 st.rerun()
 

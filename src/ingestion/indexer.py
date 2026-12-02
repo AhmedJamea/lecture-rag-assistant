@@ -23,16 +23,17 @@ class VectorAndKeywordIndexer:
         self.bm25 = None
         self.bm25_chunks = None
 
-    def indexer_vector(self,chunks,embeddings):
+    def indexer_vector(self,chunks,embeddings,batch_size: int = 100):
         ids = [c["chunk_id"] for c in chunks]
         documents = [c["text"] for c in chunks]
         metadatas = [c["metadata"] for c in chunks]
-        self.collection.upsert(
-            ids = ids,
-            embeddings = embeddings,
-            metadatas =metadatas,
-            documents=documents
-        )
+        for i in range (0,len(ids),batch_size):
+            self.collection.upsert(
+                ids = ids[i : i + batch_size],
+                embeddings = embeddings[i : i + batch_size],
+                metadatas =metadatas[i : i + batch_size],
+                documents=documents[i : i + batch_size]
+            )
 
     def index_bm25(self,chunks):
         tokenized = [tokenize(c["text"]) for c in chunks]

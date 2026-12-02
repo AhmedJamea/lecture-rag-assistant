@@ -8,11 +8,12 @@ from src.config import(
 )
 from src.ingestion.embedder import Encoder
 from src.ingestion.indexer import VectorAndKeywordIndexer
-from src.ingestion.loader import load_chunks
-
+from src.ingestion.loader import load_and_chunk_pdfs
+from pathlib import Path
 
 def main():
-    chunks = load_chunks(CHUNKS_FILE_PATH)
+    papers_dir = Path("data/raw_pdfs")
+    chunks = load_and_chunk_pdfs(papers_dir)
     encoder = Encoder(EMBEDDING_MODEL_NAME,BATCH_SIZE)
     texts = [c["text"] for c in chunks]
     embeddings = encoder.text_embedding(texts)
