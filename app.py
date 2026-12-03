@@ -63,11 +63,10 @@ def render_sources(sources):
             meta = chunk.get("metadata")or {}
             source_file = meta.get("source_file","Unknown File")
             page_num = meta.get("page_number", "?")
-            section = meta.get("section_title") or "N/A"
             rrf_score = chunk.get("rrf_score", 0.0)
             st.markdown(
                 f"**[{i}] {source_file}** — Page `{page_num}` | "
-                f"Section: *{section}* | RRF Score: `{rrf_score:.4f}`"
+                f"RRF Score: `{rrf_score:.4f}`"
             )
             st.caption(chunk.get("text",""))
             if i < len(sources):

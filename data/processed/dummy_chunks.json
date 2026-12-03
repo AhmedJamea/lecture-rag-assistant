@@ -5,7 +5,6 @@
     "metadata": {
       "source_file": "lecture_01.pdf",
       "page_number": 1,
-      "section_title": "Introduction to RAG",
       "chunk_strategy": "recursive_500"
     }
   },
@@ -15,7 +14,6 @@
     "metadata": {
       "source_file": "lecture_01.pdf",
       "page_number": 3,
-      "section_title": "Dense Retrieval Architectures",
       "chunk_strategy": "recursive_500"
     }
   },
@@ -25,7 +23,6 @@
     "metadata": {
       "source_file": "lecture_02.pdf",
       "page_number": 5,
-      "section_title": "Hybrid Search & Reranking",
       "chunk_strategy": "recursive_500"
     }
   }

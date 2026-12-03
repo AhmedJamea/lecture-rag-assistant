@@ -2,7 +2,6 @@ from src.config import(
     BATCH_SIZE,
     BM25_INDEX_PATH,
     CHROMA_PATH,
-    CHUNKS_FILE_PATH,
     COLLECTION_NAME,
     EMBEDDING_MODEL_NAME
 )

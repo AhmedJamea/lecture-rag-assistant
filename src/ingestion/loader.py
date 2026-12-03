@@ -66,7 +66,6 @@ def load_and_chunk_pdfs(papers_dir: Path, chunk_size: int = 800, overlap: int = 
                     "metadata": {
                         "source_file": file_name,
                         "page_number": page_num + 1,
-                        "section_title": "N/A",
                         "chunk_strategy": f"fixed_{chunk_size}_overlap_{overlap}",
                     }
                 })
@@ -96,7 +95,6 @@ def load_chunks(json_path: Path):
         clean_meta = {
             "source_file":meta.get("source_file"),
             "page_number":meta.get("page_number"),
-            "section_title":meta.get("section_title"),
             "chunk_strategy":meta.get("chunk_strategy")
         }
         normalized_chunks.append({
