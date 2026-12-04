@@ -1,3 +1,5 @@
+import os
+
 import streamlit as st
 from dotenv import load_dotenv
 from src.config import(
@@ -5,7 +7,9 @@ from src.config import(
     CHROMA_PATH,
     COLLECTION_NAME,
     EMBEDDING_MODEL_NAME,
+    LLM_MODEL_NAME,
 )
+from src.generation.answer_generator import AnswerGenerationError, AnswerGenerator
 from src.ingestion.embedder import Encoder
 from src.ingestion.indexer import VectorAndKeywordIndexer
 from src.retrieval.hybrid_retriever import HybridRetriever
@@ -27,6 +31,7 @@ def load_retriever()->HybridRetriever:
     return HybridRetriever(encoder=encoder,indexer=indexer)
 
 retriever=load_retriever()
+answer_generator = AnswerGenerator(model_name=LLM_MODEL_NAME)
 
 st.title("Generative Question Answering from Documents")
 st.caption("Ask questions grounded in your indexed research papers with verifiable citations.")
@@ -36,6 +41,8 @@ with st.sidebar:
     st.header("Knowledge base")
     total_chunks = retriever.indexer.collection.count()
     st.metric(label="chunks",value=total_chunks)
+    if not os.getenv("GEMINI_API_KEY"):
+        st.warning("Set GEMINI_API_KEY in your .env file to enable answer generation.")
     st.divider()
 
     if st.button("New Chat",use_container_width=True):
@@ -125,9 +132,7 @@ if not st.session_state.messages and not st.session_state.pending_prompt:
 
 # run search and generate answer
 def generate_answer(query,retrieved_chunks):
-    if not retrieved_chunks:
-        return "I couldn't find relevant evidence in the indexed papers to answer this question."
-    return "not developed yet"
+    return answer_generator.generate(query, retrieved_chunks)
 
 user_input = st.chat_input("Ask a question about the research papers...")
 prompt = user_input or st.session_state.pending_prompt
@@ -142,9 +147,13 @@ if prompt:
     with st.chat_message("assistant"):
         with st.spinner("Searching papers......"):
             retrieved_chunks = retriever.retrieve(query=prompt,top_k=top_k)
-            answer = generate_answer(query=prompt,retrieved_chunks=retrieved_chunks)
-
-        st.markdown(answer)
+            try:
+                answer = generate_answer(query=prompt,retrieved_chunks=retrieved_chunks)
+            except AnswerGenerationError as exc:
+                answer = str(exc)
+                st.error(answer)
+            else:
+                st.markdown(answer)
         render_sources(retrieved_chunks)
 
     st.session_state.messages.append({

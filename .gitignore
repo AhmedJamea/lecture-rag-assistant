@@ -1,5 +1,6 @@
 # Python
 __pycache__/
+*.egg-info/
 *.py[cod]
 
 # Virtual environment
@@ -21,6 +22,7 @@ models/*
 # Environment variables
 .env
 .env.*
+!.env.example
 
 # IDE
 .vscode/
