@@ -1,11 +1,40 @@
-import json
 import re
 from pathlib import Path
 from typing import Any, Dict, List
 import fitz
+import unicodedata
+from rapidocr_onnxruntime import RapidOCR
+
+ocr_engine = RapidOCR()
+
+def ocr_from_page (doc: fitz.Document, page: fitz.Page, has_text: bool):
+    ocr_parts = []
+    if not has_text:
+        pix = page.get_pixmap(dpi=150)
+        result , _ = ocr_engine(pix.tobytes("png"))
+        if result:
+            ocr_parts.append(" ".join(line[1] for line in result if line[1].strip()))
+        return "\n".join(ocr_parts)
+
+    seen_xref=set()
+    for img in page.get_images(full=True):
+        xref = img[0]
+        if xref in seen_xref:
+            continue
+        seen_xref.add(xref)
+        base_img = doc.extract_image(xref)
+        if base_img.get("width", 0) >= 120 and base_img.get("height", 0) >= 60:
+            result, _ = ocr_engine(base_img["image"])
+            if result:
+                ocr_parts.append(" ".join(line[1] for line in result if line[1].strip()))
+
+    return "\n".join(ocr_parts)
 
 
+    
 def clean_text(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text)
+    text = text.replace("\xad", "")
     text = re.sub(r'\n\s*\n', '\n', text)
     text = re.sub(r'[ \t]+', ' ', text)
     return text.strip()
@@ -22,17 +51,16 @@ def chunk_text(text: str, chunk_size: int = 800, overlap: int = 150) -> List[str
             last_space = text.rfind(' ', start, end)
             if last_period != -1 and last_period > start + chunk_size // 2:
                 end = last_period + 1
-            elif last_space != -1:
+            elif last_space != -1 and last_space > start + chunk_size // 2:
                 end = last_space
                 
         chunk = text[start:end].strip()
         if chunk:
             chunks.append(chunk)
-            
-        start = end - overlap
-        if start >= len(text) or end == len(text):
+
+        if end >= len(text):
             break
-            
+        start = max(end - overlap, start + 1)  
     return chunks
 
 def load_and_chunk_pdfs(papers_dir: Path, chunk_size: int = 800, overlap: int = 150) -> List[Dict[str, Any]]:
@@ -51,8 +79,10 @@ def load_and_chunk_pdfs(papers_dir: Path, chunk_size: int = 800, overlap: int = 
         for page_num in range(len(doc)):
             page = doc[page_num]
             raw_text = page.get_text("text")
+            ocr_text = ocr_from_page(doc, page, has_text=bool(raw_text.strip()))
+            if ocr_text:
+                raw_text = f"{raw_text}\n{ocr_text}"
             cleaned_text = clean_text(raw_text)
-            
             if not cleaned_text:
                 continue
                 
@@ -76,32 +106,5 @@ def load_and_chunk_pdfs(papers_dir: Path, chunk_size: int = 800, overlap: int = 
     return all_chunks
 
 
-
-
-
-
-def load_chunks(json_path: Path):
-    path = Path(json_path)
-    raw_data = json.loads(path.read_text(encoding="utf-8"))
-    normalized_chunks = []
-    for i,item in enumerate(raw_data):
-        text=(
-            item.get("text")
-        ).strip()
-        if not text:
-            continue
-        chunk_id = item.get("chunk_id")
-        meta = item.get("metadata") or {}
-        clean_meta = {
-            "source_file":meta.get("source_file"),
-            "page_number":meta.get("page_number"),
-            "chunk_strategy":meta.get("chunk_strategy")
-        }
-        normalized_chunks.append({
-            "chunk_id": chunk_id,
-            "text": text,
-            "metadata": clean_meta,
-        })
-    return normalized_chunks
 
     
