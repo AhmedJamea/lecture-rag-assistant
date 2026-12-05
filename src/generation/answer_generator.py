@@ -15,12 +15,13 @@ class AnswerGenerator:
     def __init__(self, model_name: str, api_key: str | None = None):
         self.model_name = model_name
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
+        self.client = genai.Client(api_key=self.api_key) if self.api_key else None
 
     def generate(self, query: str, retrieved_chunks: list[dict[str, Any]]) -> str:
         if not retrieved_chunks:
             return "I couldn't find relevant evidence in the indexed papers to answer this question."
 
-        if not self.api_key:
+        if self.client is None:
             raise AnswerGenerationError(
                 "Answer generation is not configured. Add GEMINI_API_KEY to the project's .env file and restart the app."
             )
@@ -53,7 +54,7 @@ class AnswerGenerator:
         )
 
         try:
-            response = genai.Client(api_key=self.api_key).models.generate_content(
+            response = self.client.models.generate_content(
                 model=self.model_name,
                 contents=user_prompt,
                 config=types.GenerateContentConfig(
