@@ -19,7 +19,7 @@ class AnswerGenerator:
 
     def generate(self, query: str, retrieved_chunks: list[dict[str, Any]]) -> str:
         if not retrieved_chunks:
-            return "I couldn't find relevant evidence in the indexed papers to answer this question."
+            return "I couldn't find relevant evidence in the course slides to answer this question."
 
         if self.client is None:
             raise AnswerGenerationError(
