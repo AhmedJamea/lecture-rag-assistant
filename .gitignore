@@ -13,9 +13,6 @@ __pycache__/
 data/processed/*
 !data/processed/dummy_chunks.json
 
-# Vector Store & Indexes (generated locally)
-vector_store/
-
 # Trained models
 models/*
 

@@ -41,6 +41,8 @@ python -m src.scripts.run_ingestion
 
 This extracts and chunks the papers, creates embeddings, and writes the vector database to `vector_store/chroma_db` and the BM25 index to `vector_store/bm25_index.pkl`. The first run downloads the embedding model, so it needs an internet connection. Re-run ingestion after adding or changing PDFs.
 
+For Streamlit Community Cloud, commit the generated `vector_store` directory and push it to the repository so the deployed app can load the indexes.
+
 ### 5. Start the app
 
 ```powershell
