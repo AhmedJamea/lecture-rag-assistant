@@ -7,19 +7,18 @@ from rapidocr_onnxruntime import RapidOCR
 
 ocr_engine = RapidOCR()
 
-def ocr_from_page (doc: fitz.Document, page: fitz.Page, has_text: bool):
+def ocr_from_page (doc: fitz.Document, page: fitz.Page, has_text: bool, seen_xref: set):
     ocr_parts = []
     if not has_text:
-        pix = page.get_pixmap(dpi=150)
+        pix = page.get_pixmap(dpi=100)
         result , _ = ocr_engine(pix.tobytes("png"))
         if result:
             ocr_parts.append(" ".join(line[1] for line in result if line[1].strip()))
         return "\n".join(ocr_parts)
 
-    seen_xref=set()
-    for img in page.get_images(full=True):
-        xref = img[0]
-        if xref in seen_xref:
+    for img in page.get_image_info(xrefs=True):
+        xref = img.get("xref", 0)
+        if not xref or xref in seen_xref:
             continue
         seen_xref.add(xref)
         base_img = doc.extract_image(xref)
@@ -72,14 +71,15 @@ def load_and_chunk_pdfs(papers_dir: Path, chunk_size: int = 800, overlap: int = 
         
     print(f"Found {len(pdf_files)} PDF files. Processing...")
     
-    for pdf_path in pdf_files:
+    for i,pdf_path in enumerate(pdf_files, start=1):
         doc = fitz.open(pdf_path)
         file_name = pdf_path.name
-        
+        print(f"[{i}/{len(pdf_files)}] Processing {file_name} ({len(doc)} pages)...", flush=True)
+        seen_xref = set()
         for page_num in range(len(doc)):
             page = doc[page_num]
             raw_text = page.get_text("text")
-            ocr_text = ocr_from_page(doc, page, has_text=bool(raw_text.strip()))
+            ocr_text = ocr_from_page(doc, page, has_text=bool(raw_text.strip()),seen_xref=seen_xref)
             if ocr_text:
                 raw_text = f"{raw_text}\n{ocr_text}"
             cleaned_text = clean_text(raw_text)
