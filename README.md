@@ -14,10 +14,10 @@ Set-Location "C:\Users\ahmed\Downloads\DEPI RAG\ml-project"
 
 ### 2. Install dependencies with pip
 
-Use Python 3.12 or newer, then run this from the project directory. It installs the project and all dependencies declared in `pyproject.toml` without requiring Conda:
+Use Python 3.12 or newer, then run this from the project directory. It installs the runtime dependencies from `requirements.txt` without requiring Conda:
 
 ```powershell
-python -m pip install -e .
+python -m pip install -r requirements.txt
 ```
 
 ### 3. Configure the Gemini API key

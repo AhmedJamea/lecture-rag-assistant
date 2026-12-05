@@ -1,0 +1,9 @@
+streamlit
+chromadb
+google-genai
+PyMuPDF
+python-dotenv
+rank-bm25
+rapidocr-onnxruntime
+scikit-learn
+sentence-transformers
