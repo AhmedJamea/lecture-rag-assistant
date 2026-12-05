@@ -38,6 +38,31 @@ def clean_text(text: str) -> str:
     text = re.sub(r'[ \t]+', ' ', text)
     return text.strip()
 
+def remove_repeaded_lines(pages:List):
+    if len(pages) <4:
+        return pages
+    counts ={}
+    for page in pages:
+        for line in set(page.splitlines()):
+            line = line.strip()
+            if line:
+                counts[line] = counts.get(line,0)+1
+
+    repeated = set()
+    for line , count in counts.items():
+        if count>=3 and count>=len(pages)*0.4:
+            repeated.add(line)
+
+    cleaned_pages = []
+    for page in pages:
+        lines = [line for line in page.splitlines() if line.strip() not in repeated]
+        cleaned_pages.append("\n".join(lines))
+
+    return cleaned_pages
+
+
+
+
 def chunk_text(text: str, chunk_size: int = 800, overlap: int = 150) -> List[str]:
     if len(text) <= chunk_size:
         return [text] if text.strip() else []
@@ -76,16 +101,19 @@ def load_and_chunk_pdfs(papers_dir: Path, chunk_size: int = 800, overlap: int = 
         file_name = pdf_path.name
         print(f"[{i}/{len(pdf_files)}] Processing {file_name} ({len(doc)} pages)...", flush=True)
         seen_xref = set()
+        pages_text = []
         for page_num in range(len(doc)):
             page = doc[page_num]
             raw_text = page.get_text("text")
             ocr_text = ocr_from_page(doc, page, has_text=bool(raw_text.strip()),seen_xref=seen_xref)
             if ocr_text:
                 raw_text = f"{raw_text}\n{ocr_text}"
-            cleaned_text = clean_text(raw_text)
+            pages_text.append(clean_text(raw_text))
+        doc.close()
+        pages_text = remove_repeaded_lines(pages_text)
+        for page_num , cleaned_text in enumerate(pages_text):
             if not cleaned_text:
                 continue
-                
             page_chunks = chunk_text(cleaned_text, chunk_size=chunk_size, overlap=overlap)
             
             for idx, chunk_content in enumerate(page_chunks):
@@ -100,7 +128,7 @@ def load_and_chunk_pdfs(papers_dir: Path, chunk_size: int = 800, overlap: int = 
                     }
                 })
                 
-        doc.close()
+        
         
     print(f"Total chunks created: {len(all_chunks)}")
     return all_chunks
