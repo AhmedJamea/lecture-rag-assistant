@@ -1,6 +1,6 @@
 streamlit
 chromadb
-google-genai
+google-genai==3.7.0
 PyMuPDF
 python-dotenv
 rank-bm25
