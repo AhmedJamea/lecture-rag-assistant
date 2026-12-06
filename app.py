@@ -30,9 +30,14 @@ def load_retriever()->HybridRetriever:
     indexer.load_bm25()
     return HybridRetriever(encoder=encoder,indexer=indexer)
 
+@st.cache_resource
+def load_answer_generator(api_key: str | None) -> AnswerGenerator:
+    return AnswerGenerator(model_name=LLM_MODEL_NAME, api_key=api_key)
+
 retriever=load_retriever()
-answer_generator = AnswerGenerator(model_name=LLM_MODEL_NAME)
-has_api_key = bool((os.getenv("GEMINI_API_KEY") or "").strip())
+api_key = os.getenv("GEMINI_API_KEY")
+answer_generator = load_answer_generator(api_key)
+has_api_key = bool((api_key or "").strip())
 st.title("Generative Question Answering from Lecture Slides")
 st.caption("Ask questions grounded in your indexed course slides with verifiable citations.")
 
@@ -41,7 +46,7 @@ with st.sidebar:
     st.header("Knowledge base")
     total_chunks = retriever.indexer.collection.count()
     st.metric(label="chunks",value=total_chunks)
-    if not os.getenv("GEMINI_API_KEY"):
+    if not has_api_key:
         st.warning("Set GEMINI_API_KEY in your .env file to enable answer generation.")
     st.divider()
 
@@ -143,16 +148,24 @@ if prompt:
 
     with st.chat_message("assistant"):
         with st.spinner("Searching course slides..."):
-            retrieved_chunks = retriever.retrieve(query=prompt,top_k=top_k)
             try:
-                answer = generate_answer(query=prompt,retrieved_chunks=retrieved_chunks)
-            except AnswerGenerationError as exc:
-                st.error(str(exc))
+                retrieved_chunks = retriever.retrieve(query=prompt,top_k=top_k)
+            except Exception as exc:
+                st.error(
+                    "I couldn't search the knowledge base. "
+                    "Please check that the index is available and try again."
+                )
+                st.caption(f"Technical details: {exc}")
             else:
-                st.markdown(answer)
-                render_sources(retrieved_chunks)
-                st.session_state.messages.append({
-                        "role": "assistant",
-                        "content": answer,
-                        "sources": retrieved_chunks,
-                    })
+                try:
+                    answer = generate_answer(query=prompt,retrieved_chunks=retrieved_chunks)
+                except AnswerGenerationError as exc:
+                    st.error(str(exc))
+                else:
+                    st.markdown(answer)
+                    render_sources(retrieved_chunks)
+                    st.session_state.messages.append({
+                            "role": "assistant",
+                            "content": answer,
+                            "sources": retrieved_chunks,
+                        })
